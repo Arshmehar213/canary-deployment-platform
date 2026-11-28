@@ -8,7 +8,62 @@ Instead of exposing every release to all users immediately, this platform gradua
 
 ## Architecture
 
-\<!-- Replace this placeholder with the final architecture diagram -->
+The platform separates infrastructure and application code from Kubernetes deployment configuration, while integrating progressive delivery, traffic management and metric-based release validation.
+
+```mermaid
+flowchart TB
+    subgraph REPOS["Project Repositories"]
+        CORE["canary-deployment<br/>Application + Terraform"]
+        GITOPS["canary-gitops<br/>Kubernetes + Rollout Config"]
+    end
+
+    subgraph INFRA["Infrastructure Layer"]
+        TF["Terraform"]
+        CLUSTER["Kubernetes Cluster"]
+    end
+
+    subgraph DELIVERY["Progressive Delivery"]
+        RO["Argo Rollouts"]
+        VS["Istio<br/>Traffic Routing"]
+        STABLE["Stable Version"]
+        CANARY["Canary Version"]
+    end
+
+    subgraph OBS["Observability & Validation"]
+        PROM["Prometheus"]
+        ANALYSIS["AnalysisTemplate<br/>Metric Evaluation"]
+    end
+
+    CORE --> TF
+    TF --> CLUSTER
+    GITOPS --> RO
+    CLUSTER --> RO
+
+    RO --> VS
+    VS --> STABLE
+    VS --> CANARY
+
+    STABLE --> PROM
+    CANARY --> PROM
+    PROM --> ANALYSIS
+    ANALYSIS --> RO
+
+    RO --> PROM
+```
+
+### Architecture Components
+
+| Component | Responsibility |
+|---|---|
+| Terraform | Infrastructure provisioning |
+| Kubernetes | Container orchestration |
+| GitOps repository | Declarative deployment configuration |
+| Argo Rollouts | Canary rollout orchestration and release progression |
+| Istio | Traffic routing between stable and canary versions |
+| Prometheus | Collect rollout-related telemetry |
+| AnalysisTemplate | Evaluate configured metrics to support rollout decisions |
+
+
 
 
 
